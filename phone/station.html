@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:,">
+<title>星途 · Jetson</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:660px;padding:20px 14px 112px;background:#f4f2ee;color:#192134;font:14px system-ui,sans-serif;font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}h1,h2,p{margin:0}h1{font-size:25px;margin-top:4px}h2{font-size:16px}
+header,.row,footer{display:flex;align-items:center;justify-content:space-between;gap:8px}
+small,.muted{color:#59677a;font-size:12px;line-height:1.7}header small{font-weight:bold;letter-spacing:2px}
+section{padding:16px;border-radius:20px;border:1px solid #e4e0d8;background:white;margin-top:12px}
+.tag{border-radius:22px;font-size:12px;font-weight:650;padding:7px 11px;background:#fff0d8;color:#915419}
+.ok{background:#e0f6ee;color:#087859}
+#screen{background:#141d2d;aspect-ratio:16/9;border-radius:16px;position:relative;margin-top:12px;overflow:hidden;display:grid;place-items:center;color:#c0cada}
+#screen.live{position:sticky;top:0;z-index:3;max-height:32vh;margin-left:auto;margin-right:auto;box-shadow:0 4px 14px #17213326}
+#stream{width:100%;height:100%;object-fit:contain;position:absolute}
+footer{z-index:4}
+#cam{position:absolute;left:12px;top:10px;font:12px monospace;color:white;background:#142039bd;padding:5px 8px;border-radius:8px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.grid div{background:#f4f6fa;border-radius:12px;padding:10px 7px;text-align:center}.grid b{display:block;font-size:18px}
+#coord,#rpm{font:14px monospace;letter-spacing:-.3px}
+#deg{font-size:38px;color:#2f6bea;font-weight:750}
+#goal{color:#c5610a;font-weight:bold}#dial{width:36%;max-width:144px}
+#sensor #dial{width:55%}
+button,input{font:inherit;min-width:0;min-height:44px;border:0;border-radius:12px;padding:8px 10px}
+button{touch-action:manipulation;user-select:none;-webkit-user-select:none;font-weight:650;background:#e8effd;color:#285dc1}
+input{width:100%;background:#f4f2ee;font-size:16px}input[type=range]{padding:0;accent-color:#2f6bea}
+button:disabled{opacity:.43}button:active{filter:brightness(.9)}
+.row>*{min-width:0}label{flex:1;font-size:12px;color:#59677a}.full,.row button{flex:1}
+nav{margin:10px 0;display:flex;gap:6px}nav button{flex:1;background:#f2f4f8;color:#526077}nav button.on,#go{color:white;background:#2f6bea}
+#go{width:100%;margin:12px 0 6px;height:48px}#hint,#issue,#routeInfo{margin-top:8px;line-height:1.6}
+#issue{color:#a15a0a}iframe{width:100%;height:325px;border:none;border-radius:14px;background:#f4f6fa}
+#pad{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:12px 0}#pad button{touch-action:none;height:54px}
+footer{background:#fff;position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:660px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid #ddd}
+#stop{background:#c84239;color:white;width:36%;font-size:18px;height:54px}#reason{display:block}
+#sensor footer{display:none}#sensor{padding-bottom:28px}#sensor h1,#sensor #deg{color:#087859}
+</style>
+<header><div><small>星途　/　JETSON</small><h1 id="title">连接中</h1></div><span class="tag" id="link">等待配对</span></header>
+<div id="screen" hidden><span id="noVideo">等待视频源</span><img id="stream" hidden alt="Jetson 摄像头"><span id="cam">JETSON　/　CAM</span></div>
+<section><div class="row"><h2>手机定位与航向</h2><span id="gps" class="tag">等待定位</span></div>
+<div class="row" style="justify-content:space-evenly;margin-top:8px">
+<svg id="dial" viewBox="-100 -100 200 200">
+<circle r="96" stroke="#dce4f0" fill="#f6f9ff"/><g id="ticks"></g>
+<g fill="#526077" font-size="14" text-anchor="middle"><text y="-64">北</text><text x="68" y="5">东</text><text y="74">南</text><text x="-68" y="5">西</text></g>
+<path id="bearing" visibility="hidden" d="M-8 -96H8L0 -79Z" fill="#ee7a1b"/>
+<g id="needle" visibility="hidden"><path d="M0 -56L13 7 0 0 -13 7Z" fill="#2f6bea"/><path d="M0 51L10 8 0 3 -10 8Z" fill="#bccce9"/><circle r="6" fill="white" stroke="#2f6bea" stroke-width="3"/></g>
+</svg>
+<div><div id="deg">—</div><b id="goal">未设目的地</b><div class="muted" id="power">手机电量 —</div></div></div>
+<div class="row"><small>WGS-84</small><span id="coord">—</span></div><div id="issue"></div>
+<div class="grid"><div><small>路线剩余</small><b id="left">—</b></div><div><small>偏离路线</small><b id="offset">—</b></div><div><small>前视距离</small><b id="range">—</b></div></div>
+<small id="routeInfo">等待指挥端规划路线</small></section>
+<section id="mount" hidden><h2>车载传感器</h2><p id="hint">屏幕朝上，手机顶部对准车头，远离电机和磁铁。保持精确定位和应用前台运行。</p><p id="health"></p><button style="width:100%;margin-top:12px" id="disconnect">停止上传并断开</button></section>
+<div id="controls" hidden>
+<section><div class="row"><h2>任务控制</h2><button id="clear">取消路线</button></div>
+<nav><button class="on" id="mapTab">高德路线</button><button id="pointTab">坐标</button><button id="manualTab">遥控</button></nav>
+<div id="mapBox"><div id="mapTip" class="muted">等待地图配置</div>
+<iframe sandbox="allow-scripts" hidden id="map" title="高德目的地选择"></iframe></div>
+<div id="pointBox" hidden>
+<div class="row"><label>经度 WGS-84<input type="number" step="any" id="lon"></label><label>纬度 WGS-84<input type="number" step="any" id="lat"></label></div>
+<div class="row" style="margin-top:8px"><button id="walk">高德规划</button><button id="direct">空地直线预览</button></div><small>直线模式不会绕开障碍，仅用于封闭空地。</small></div>
+<div id="manualBox" hidden><div id="pad"><button data-v="0,0,1">左转</button><button data-v="1,0,0">前进</button><button data-v="0,0,-1">右转</button><button data-v="0,1,0">左移</button><button data-v="-1,0,0">后退</button><button data-v="0,-1,0">右移</button></div><small>按住运动，松开停车。</small></div>
+<p id="feedback" style="color:#a15a0a"></p>
+<div class="row" style="margin-top:12px"><b>速度</b><b id="speedN">0.08 m/s</b></div>
+<input type="range" id="speed" aria-label="速度" min="4" max="15" value="8">
+<div id="follow"><label>最长行走时间（秒）<input id="seconds" type="number" min="1" max="600" value="30" required></label>
+<button disabled id="go">确认路线并开始</button><small>请保持画面可见并全程监护。无障碍物检测，到达终点范围或超时停车。</small></div>
+</section>
+<section><div class="row"><h2>Jetson 与底盘</h2><span class="tag" id="board">等待底盘</span></div>
+<div class="grid"><div><small>CPU</small><b id="cpu">—</b></div><div><small>内存</small><b id="memory">—</b></div><div><small>最高温度</small><b id="temp">—</b></div></div>
+<div class="row"><small>四轮 RPM</small><span id="rpm">—</span></div><div class="row"><small>速度指令</small><small id="motion">—</small></div></section></div>
+<footer><div><b id="reason">等待连接</b><small id="detail">未开始</small></div><button id="stop">■ 停车</button></footer>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const role=location.pathname.slice(1),sensor=role==='sensor',token=location.hash.slice(1);
+const combined=role==='combined';
+document.body.id=role;$('title').textContent=combined?'一体控制台':sensor?'车载传感器':'移动指挥台';
+$('mount').hidden=!sensor;$('controls').hidden=$('screen').hidden=sensor;
+for(let n=0;n<72;n++)$('ticks').insertAdjacentHTML('beforeend','<path stroke="#8997ae" transform="rotate('+n*5+')" d="M0 -91v'+(n%3?4:9)+'"/>');
+const ws=new WebSocket('ws://'+location.host+'/ws/'+role);
+let s=null, last=performance.now(), pending=false, held=null, mapReady=false, tab='map', videoUrl='',frameAt=0;
+const fmt=(v,u='',digits=0)=>Number.isFinite(v)?v.toFixed(digits)+u:'—';
+function send(op,more={}){
+  if(!s||ws.readyState!==1)return;
+  ws.send(JSON.stringify({op,stamp:s.stamp,generation:s.generation,speed:+$('speed').value/100,...more}));
+}
+function halt(){held=null;if(!sensor)send('stop')}
+window.shutdown=()=>{halt();ws.close()};
+let nativeData=null, received=0;
+window.onHandset=d=>{nativeData=d;received=performance.now()};
+function sample(){
+  let d={};
+  if(nativeData){
+    const age=(performance.now()-received)/1000;
+    d={...nativeData};
+    if(d.pos)d.fixAge+=age;
+    if(d.heading!=null)d.headingAge+=age;
+  }
+  else if(window.Handset)d=JSON.parse(Handset.read());
+  else if(s.demo)d={simulated:true,pos:[116.397428,39.90923],accuracy:2,heading:0,trueNorth:true,fixAge:0,headingAge:0,battery:88};
+  if(d.pos&&s.ahead){
+    const dx=(s.ahead[0]-d.pos[0])*Math.cos(d.pos[1]*Math.PI/180),dy=s.ahead[1]-d.pos[1];
+    d.bearing=(Math.atan2(dx,dy)*180/Math.PI+360)%360;
+    d.range=Math.hypot(dx,dy)*Math.PI*6371008.8/180;
+    d.rev=s.rev;
+  }
+  return d;
+}
+ws.onopen=()=>{last=performance.now();ws.send(token)};
+ws.onmessage=e=>{
+  const data=JSON.parse(e.data);
+  if(s && data.generation!==s.generation)held=null;
+  s=data;last=performance.now();pending=false;
+  if(!sensor && 'mapConfig' in s)initMap(s.mapConfig);
+  if(s.converted)postMap({plan:s.converted});
+  if(s.error)$('feedback').textContent=s.error;
+  render();
+};
+ws.onclose=e=>{
+  held=null;s=null;
+  $('link').textContent='已断开';$('link').className='tag';
+  $('issue').textContent=e.code===4001?'连接码无效，请核对角色和链接':e.code===4002?'角色已占用，请先断开原设备再切换模式':'连接断开，返回后重新连接';
+  $('reason').textContent='控制已断开';$('stream').hidden=true;$('go').disabled=true;
+  $('noVideo').textContent='已停止接收';$('board').textContent='离线';$('board').className='tag';
+};
+setInterval(()=>{
+  if(ws.readyState!==1)return;
+  if(performance.now()-last>850){shutdown();return}
+  if(!s||document.hidden||pending)return;
+  pending=true;
+  if(sensor)send('sample',sample());
+  else {
+    const data=held?{...held.v}:{};
+    if(combined)data.sample=sample();
+    send(held?'manual':'ping',data);
+  }
+},80);
+window.addEventListener('pagehide',shutdown);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)shutdown()});
+window.addEventListener('blur',()=>{if(held)halt()});
+$('disconnect').onclick=shutdown;
+function tag(id,ok,text){$(id).className=ok?'tag ok':'tag';$(id).textContent=text}
+function render(){
+  const busy=s.mode!=='idle',a=s.heading;
+  tag('link',!s.demo,s.demo?'模拟模式':sensor?'上传中':combined?'本机采集 · 已连接':'已连接');
+  tag('gps',!!s.pos&&!s.issue,s.pos?'± '+fmt(s.accuracy,' m',1):'等待定位');
+  $('coord').textContent=s.pos?s.pos.map(x=>x.toFixed(6)).join(', '):'—';
+  $('deg').textContent=fmt(a,'°');$('goal').textContent=s.dest?'目标 '+fmt(s.target,'°'):'未设目的地';
+  $('power').textContent='手机电量 '+fmt(s.battery,'%');
+  $('issue').textContent=s.issue||'';
+  for(const [id,deg] of [['needle',a],['bearing',s.target]]){
+    $(id).setAttribute('visibility',deg===null?'hidden':'visible');
+    $(id).setAttribute('transform','rotate('+(deg||0)+')');
+  }
+  $('left').textContent=fmt(s.remaining,' m',1);$('offset').textContent=fmt(s.deviation,' m',1);$('range').textContent=fmt(s.leg,' m',1);
+  $('routeInfo').textContent=s.dest?s.source+' · 终点 '+s.dest.map(x=>x.toFixed(6)).join(', '):'等待指挥端规划路线';
+  if(sensor){$('health').textContent=s.reason+(s.demo?' · 模拟数据':'');return}
+  tag('board',s.online,s.demo?'模拟底盘':s.online?(s.usb?'USB 在线':'ROS 在线'):'底盘离线');
+  $('reason').textContent=s.reason;$('detail').textContent=s.mode==='route'?'剩余 '+fmt(s.left,' 秒',1):s.issue||'保持前台连接';
+  $('speed').disabled=$('seconds').disabled=busy;
+  $('go').disabled=busy||!s.online||!!s.issue||!s.dest||s.leg===null;
+  $('go').textContent=s.mode==='route'?'导航中 · '+fmt(s.left,' 秒',1):'确认路线并开始';
+  for(const id of ['cpu','memory','temp'])$(id).textContent=fmt(s.system[id],id==='temp'?'°C':'%');
+  $('rpm').textContent=s.wheels?s.wheels.map(Math.round).join(' / '):'—';
+  $('motion').textContent=fmt(s.motion[0],' m/s',2)+' · '+fmt(s.motion[2],' rad/s',2);
+  $('noVideo').textContent=s.camera;
+  if(!s.video||performance.now()-frameAt>1500)$('stream').hidden=true;
+  $('screen').classList.toggle('live',!$('stream').hidden);
+  if(mapReady && s.mapPos)postMap({pos:s.mapPos});
+}
+async function video(){
+  if(sensor)return;
+  if(s?.video && !document.hidden){
+    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),1200);
+    try{
+      const r=await fetch('/frame.jpg',{headers:{Authorization:'Bearer '+token},cache:'no-store',signal:controller.signal});
+      if(r.status===200 && s){
+        const url=URL.createObjectURL(await r.blob());
+        $('stream').src=url;$('stream').hidden=false;frameAt=performance.now();
+        if(videoUrl)URL.revokeObjectURL(videoUrl);videoUrl=url;
+      }
+    }catch{}finally{clearTimeout(timer)}
+  }
+  setTimeout(video,110);
+}
+video();
+$('speed').oninput=()=>$('speedN').textContent=(+$('speed').value/100).toFixed(2)+' m/s';
+$('stop').onpointerdown=halt;$('stop').onclick=e=>{if(!e.detail)halt()};
+$('clear').onclick=()=>{send('clear');postMap({clear:true})};
+$('go').onclick=()=>{if(s&&$('seconds').reportValidity())send('follow',{rev:s.rev,seconds:+$('seconds').value})};
+for(const key of ['map','point','manual'])$(key+'Tab').onclick=()=>{
+  halt();tab=key;
+  for(const x of ['map','point','manual']){
+    $(x+'Box').hidden=key!==x;$(x+'Tab').className=key===x?'on':'';
+  }
+  $('follow').hidden=key==='manual';postMap({resize:true});
+};
+for(const b of document.querySelectorAll('#pad button')){
+  b.oncontextmenu=e=>e.preventDefault();
+  b.onpointerdown=e=>{
+    if(held||!s?.online||s.mode!=='idle'||e.button!==0)return;
+    e.preventDefault();b.setPointerCapture(e.pointerId);
+    const [x,y,z]=b.dataset.v.split(',').map(Number);
+    held={id:e.pointerId,v:{x,y,z}};send('manual',held.v);
+  };
+  b.onpointerup=b.onpointercancel=b.onlostpointercapture=e=>{if(held?.id===e.pointerId)halt()};
+}
+function coords(){
+  const p=[$('lon').valueAsNumber,$('lat').valueAsNumber];
+  if(!p.every(Number.isFinite)||Math.abs(p[0])>180||Math.abs(p[1])>85){$('feedback').textContent='请填写有效经纬度';return}
+  $('feedback').textContent='';return p;
+}
+$('direct').onclick=()=>{const destination=coords();if(destination){send('clear');send('plan',{kind:'direct',destination});postMap({clear:true})}};
+$('walk').onclick=()=>{const pos=coords();if(!pos)return;if(!mapReady){$('feedback').textContent='请先加载高德地图';return}
+  send('clear');$('mapTab').click();send('convert',{pos})};
+function postMap(d){if(mapReady)$('map').contentWindow.postMessage(d,'*')}
+function initMap(config){
+  if(document.readyState==='loading'){
+    document.addEventListener('DOMContentLoaded',()=>initMap(config),{once:true});
+    return;
+  }
+  if(!config){$('mapTip').textContent='未配置高德 JS Key。可在坐标页使用空地直线预览。';return}
+  $('mapTip').textContent='地图加载中…';
+  $('map').hidden=false;
+  $('map').srcdoc=$('mapDoc').textContent.replace('__CONFIG__',JSON.stringify(config).replace(/</g,'\\u003c'))+'</scr'+'ipt>';
+}
+window.addEventListener('message',e=>{
+  if(sensor||e.source!==$('map').contentWindow||!s||!e.data)return;
+  const d=e.data;
+  if(d.ready){mapReady=true;$('mapTip').textContent='搜索或点选终点，先预览再开始';postMap({pos:s.mapPos})}
+  if(d.reset){$('feedback').textContent='';send('clear')}
+  if(d.path&&d.destination&&s.mode==='idle')send('plan',{kind:'amap',path:d.path,destination:d.destination});
+});
+</script>
+<script type="text/plain" id="mapDoc">
+<!doctype html><meta charset="utf-8"><style>
+body{margin:0;font:14px system-ui;background:#f4f6fa}#view{height:240px}form{display:flex;gap:4px;padding:5px}
+input,button{border:0;border-radius:8px;padding:9px;font-size:14px}input{min-width:0;flex:1}button{background:#2f6bea;color:white}
+#tips{position:absolute;top:48px;z-index:10;left:0;right:0}#tips button{display:block;background:white;color:#172133;width:100%;text-align:left}
+#msg{padding:6px;font-size:12px}</style>
+<form><input id="query" placeholder="搜索目的地"><button type="button" id="search">搜索</button><button type="button" id="center">回到车辆</button></form>
+<div id="view"></div><div id="tips"></div><div id="msg">加载高德地图…</div>
+<script>
+const cfg=__CONFIG__, el=id=>document.getElementById(id), post=d=>parent.postMessage(d,'*');
+let map,here,vehicle,line,end,job=0;
+const xy=p=>[p.getLng(),p.getLat()];
+function clearPath(){job++;if(line)map.remove(line);if(end)map.remove(end);line=end=null}
+function plan(dest){
+  if(!map||!here){el('msg').textContent='等待手机定位';return}
+  clearPath();post({reset:true});const id=job;
+  el('tips').replaceChildren();el('msg').textContent='正在规划步行路线…';
+  end=new AMap.Marker({position:dest,map});
+  AMap.plugin('AMap.Walking',()=>new AMap.Walking({extensions:'all'}).search(here,dest,(status,r)=>{
+    if(job!==id)return;
+    const route=r?.routes?.[0],path=route?.steps?.flatMap(step=>(step.path||[]).map(xy))||[];
+    if(status!=='complete'||path.length<2||path.length>5000){el('msg').textContent='规划失败或路线过长，请重选终点';return}
+    line=new AMap.Polyline({path,strokeColor:'#2f6bea',strokeOpacity:1,strokeWeight:6,zIndex:80});
+    line.setMap(map);
+    map.setFitView([line,vehicle,end]);el('msg').textContent='高德步行 · '+route.distance+' 米';
+    post({path,destination:dest});
+  }));
+}
+window.onmessage=e=>{
+  if(e.source!==parent||!map)return;const d=e.data;
+  if(d.clear){clearPath();el('msg').textContent='已清空'}
+  if(d.resize)map.resize();
+  if(d.pos){here=d.pos;if(!vehicle){vehicle=new AMap.CircleMarker({map,center:here,radius:8,fillColor:'#2f6bea',fillOpacity:1,strokeColor:'white'});map.setZoomAndCenter(17,here)}
+    else vehicle.setCenter(here)}
+  if(d.plan)plan(d.plan);
+};
+el('center').onclick=()=>{if(here)map.setZoomAndCenter(17,here)};
+el('query').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();el('search').click()}};
+el('search').onclick=e=>{
+  e.preventDefault();if(!map)return;
+  el('tips').replaceChildren();el('msg').textContent='正在搜索…';
+  AMap.plugin('AMap.AutoComplete',()=>new AMap.AutoComplete({datatype:'poi',location:here?.join(',')}).search(el('query').value,(status,r)=>{
+    const tips=(r?.tips||[]).filter(t=>t.location?.getLng).slice(0,5);
+    el('msg').textContent=tips.length?'选择地点':'未找到地点，请尝试地图选点';
+    for(const t of tips){const b=document.createElement('button');b.textContent=t.name+' · '+t.district;b.onclick=()=>plan(xy(t.location));el('tips').append(b)}
+  }));
+};
+function boot(){
+  window._AMapSecurityConfig={securityJsCode:cfg.security};
+  window.loadedMap=()=>{
+    map=new AMap.Map('view',{viewMode:'2D',zoom:13,resizeEnable:false});map.on('click',e=>plan(xy(e.lnglat)));
+    window.addEventListener('resize',()=>map.resize());
+    el('msg').textContent='点选目的地';post({ready:true});
+  };
+  const script=document.createElement('script');script.src='https://webapi.amap.com/maps?v=2.0&key='+encodeURIComponent(cfg.key)+'&callback=loadedMap';
+  setTimeout(()=>{if(!map)el('msg').textContent='地图未就绪，请检查网络、域名与密钥权限'},12000);
+  script.onerror=()=>el('msg').textContent='高德加载失败，请检查网络和密钥';
+  document.head.append(script);
+}
+boot();
+</script>
+</html>

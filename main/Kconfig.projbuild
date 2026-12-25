@@ -1,0 +1,75 @@
+menu "Car settings"
+config CAR_ROS_USB
+    bool "Use native USB Serial/JTAG for micro-ROS instead of Wi-Fi"
+    depends on USJ_ENABLE_USB_SERIAL_JTAG && ESP_CONSOLE_NONE && ESP_CONSOLE_SECONDARY_NONE
+    default y
+    help
+        Connect the native USB port to a serial micro-ROS Agent.
+        Disable this option to use Wi-Fi instead.
+comment "USB transport requires both ESP system consoles set to None"
+    depends on !ESP_CONSOLE_NONE || !ESP_CONSOLE_SECONDARY_NONE
+config CAR_SSID
+    string "Wi-Fi SSID (empty for BLE only)"
+    default ""
+config CAR_PASSWORD
+    string "Wi-Fi password"
+    default ""
+config CAR_AGENT
+    string "Agent IPv4"
+    default "192.168.119.127"
+config CAR_PORT
+    int "Agent UDP port"
+    range 1 65535
+    default 8888
+config CAR_PAD_MAC
+    string "Optional BLE gamepad MAC (AA:BB:CC:DD:EE:FF)"
+    default ""
+config CAR_MOTOR_REVERSE
+    hex "Motor polarity mask (M1 bit 0 through M4 bit 3)"
+    range 0x0 0xf
+    default 0xc
+config CAR_ENCODER_REVERSE
+    hex "Encoder polarity mask (E1 bit 0 through E4 bit 3)"
+    range 0x0 0xf
+    default 0x6
+config CAR_SWAP_REAR
+    bool "Legacy car-BLE wiring (M3 to E4, M4 to E3)"
+    default n
+config CAR_FAULT_LOCKOUT
+    bool "Lock all motors on feedback fault until restart"
+    default n
+config CAR_ENCODER_PRINT_MS
+    int "Periodic encoder serial print interval in ms (0=off)"
+    range 0 5000
+    default 200
+menu "Chassis and encoder calibration"
+config CAR_GEAR_RATIO
+    int "Gear reduction ratio"
+    range 1 300
+    default 50
+config CAR_RATED_RPM
+    int "Rated output shaft RPM"
+    range 10 1000
+    default 120
+config CAR_MAX_PERCENT
+    int "Wheel speed limit (%)"
+    range 5 100
+    default 75
+config CAR_CPR
+    int "Quadrature counts per motor revolution (after x4)"
+    range 4 4000
+    default 48
+config CAR_DIAMETER_MM
+    int "Wheel diameter (mm)"
+    range 20 500
+    default 80
+config CAR_TRACK_MM
+    int "Track width (mm)"
+    range 50 1500
+    default 220
+config CAR_WHEELBASE_MM
+    int "Wheelbase (mm)"
+    range 50 1500
+    default 220
+endmenu
+endmenu

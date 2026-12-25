@@ -1,0 +1,125 @@
+/* 普通页面使用浅灰分组列表，全屏控件单独设置对比度。 */
+page{background:#f2f2f7;color:#1c1c1e;font:16px/1.4 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+.panel{padding:0 16px 28px;padding-bottom:calc(28px + env(safe-area-inset-bottom))}
+.settings{max-width:620px;margin:auto}
+.title{font-size:32px;font-weight:700;letter-spacing:-.8px;margin:6px 2px 16px}
+.section,.hint{font-size:13px;color:#68686e;margin:22px 15px 7px;line-height:1.5}
+.hint{margin:7px 14px 0}
+.group,.settings .stats{background:white;border-radius:15px;overflow:hidden}
+.identity,.cell,.settings .stats>view{display:flex;align-items:center;padding:0 15px;min-height:48px;box-sizing:border-box;position:relative}
+.identity{padding:17px 16px}
+.name{font-weight:600;font-size:19px}
+.sub{color:#77777d;font-size:13px;margin-top:3px}
+.device{min-width:0;overflow:hidden;padding:10px 0 10px 40px;word-break:break-all}
+.check{color:#007aff;margin-left:auto;font-size:21px;padding-left:10px}
+.group .cell+.cell::before,.settings .stats>view+view::before{content:"";position:absolute;top:0;left:55px;right:0;height:1px;background:rgba(60,60,67,.13)}
+input{flex:1;min-width:0;text-align:right;font-size:16px;margin-left:12px;height:44px;color:#242426}
+button{display:block;font:inherit;line-height:1.35;padding:0;border:0;border-radius:0;background:white;text-align:left;color:inherit;width:100%!important;box-sizing:border-box;margin:0}
+button::after{border:0}
+button[disabled]{opacity:.55}
+.button-hover{opacity:.73}
+.primary,.secondary,.stop{border-radius:14px;font-weight:600;text-align:center;line-height:50px;margin-top:18px;font-size:17px}
+.primary{background:#007aff;color:white}
+.secondary{margin-top:10px;font-weight:400}
+.blue,.secondary,.apply,.logout{color:#006ce0}
+.stop{background:#e93630;color:white}
+.center{text-align:center}
+.error{margin:12px;color:#cc271f;font-size:14px}
+.rate{margin-top:18px}
+.unit{color:#737379;margin-left:5px}
+button.apply{width:auto!important;margin:0 0 0 14px;padding:10px 0 10px 4px}
+.row,.camera{display:flex;align-items:center;justify-content:space-between}
+.settings .header{height:42px;background:white;border-radius:15px 15px 0 0;padding:0 14px;font-size:14px}
+.logout{padding:10px 0 10px 10px}
+.tag{color:#58e4bc;font-weight:600}
+.settings .tag{color:#15804b}
+.red,.full .error{color:#ff8980}
+.settings .red{color:#d62522;font-weight:600}
+.camera{position:relative;justify-content:center;background:#16171b;color:#b9bbc2;height:calc((100vw - 32px)*.28125);max-height:175px;border-radius:0 0 15px 15px;overflow:hidden;font-size:14px}
+.camera image{position:absolute;top:0;left:0;width:100%;height:100%;opacity:0}
+.camera image.shown{opacity:1}
+.stale{position:relative;background:#08141ce6;color:#ffcd78;padding:6px 12px;border-radius:8px}
+.settings .stats text{margin-left:auto;color:#636366;font-variant-numeric:tabular-nums}
+.full .stats{display:flex;align-items:center;justify-content:space-between}
+.full .stats text{display:block;color:white;font-weight:bold;font-variant-numeric:tabular-nums}
+.full .camera{max-height:none}
+.full .stop{line-height:1.5;text-align:center}
+.icon{width:28px;height:28px;flex-shrink:0;border-radius:7px;margin-right:12px;background-repeat:no-repeat;background-position:center;background-size:78%}
+.identity .rover{width:56px;height:56px;border-radius:14px;margin-right:15px}
+
+/* 内嵌线性图标，离线可用。 */
+.icon.rover{background-color:#087fff;background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZD0iTTEyIDN2M20tNyAxMnYybTE0LTJ2Mk02IDZoMTJhNCA0IDAgMCAxIDQgNHY0YTQgNCAwIDAgMS00IDRINmE0IDQgMCAwIDEtNC00di00YTQgNCAwIDAgMSA0LTRNOCAxMXYybTgtMnYyIiBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjIiIGZpbGw9Im5vbmUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg==")}
+.icon.wifi{background-color:#007aff;background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZD0iTTIgOHExMC05IDIwIDBNNSAxMnE3LTYgMTQgME04IDE2cTQtNCA4IDBNMTIgMTloLjEiIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMiIgZmlsbD0ibm9uZSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PC9zdmc+")}
+.icon.globe{background-color:#5856d6;background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZD0iTTMgMTJhOSA5IDAgMSAwIDE4IDAgOSA5IDAgMSAwLTE4IDBNMyAxMmgxOE0xMiAzcS04IDkgMCAxOCA4LTkgMC0xOCIgc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIyIiBmaWxsPSJub25lIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L3N2Zz4=")}
+.icon.lock{background-color:#8e8e93;background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZD0iTTYgMTBoMTJ2MTBINnpNOCAxMFY3YTQgNCAwIDAgMSA4IDB2M00xMiAxNHYyIiBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjIiIGZpbGw9Im5vbmUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg==")}
+.icon.speed{background-color:#31bd64;background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZD0iTTQgMThhOSA5IDAgMSAxIDE2IDBNMTIgMTVsNS02TTYgMTJoMW01LTV2MU0xMSAxNWExIDEgMCAxIDAgMiAwIDEgMSAwIDEgMC0yIDAiIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMiIgZmlsbD0ibm9uZSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PC9zdmc+")}
+.icon.rotate{background-color:#007aff;background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZD0iTTIwIDEwYTggOCAwIDEgMC0xIDdNMjAgNXY1aC01TTEyIDh2NWwzIDIiIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMiIgZmlsbD0ibm9uZSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PC9zdmc+")}
+.icon.dial{background-color:#ff9500;background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZD0iTTMgMThoMThNNCAxNGE4IDggMCAwIDEgMTYgME0xMiAxOGw0LTkiIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMiIgZmlsbD0ibm9uZSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PC9zdmc+")}
+.icon.photos{background-color:#af52de;background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZD0iTTcgNGgxNHYxM0g3ek0zIDh2MTNoMTRNNyAxNGw0LTQgMyAzIDItMiA1IDVNMTcgOGguMSIgc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIyIiBmaWxsPSJub25lIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L3N2Zz4=")}
+.icon.wave{background-color:#ff375f;background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZD0iTTIgMTNoNWwzLTkgNCAxNiAzLTEwIDIgM2gzIiBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjIiIGZpbGw9Im5vbmUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg==")}
+.icon.clock{background-color:#5856d6;background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZD0iTTEyIDVhOCA4IDAgMSAwIC4wMSAwTTEwIDJoNG0tMiA3djVsMyAxTTE4IDdsMi0yIiBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjIiIGZpbGw9Im5vbmUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg==")}
+
+/* 竖屏保留分项底色，横屏使用通栏背景。 */
+.full{position:fixed;top:0;bottom:0;left:0;right:0;background:black;padding-left:calc(12px + env(safe-area-inset-left));padding-right:calc(12px + env(safe-area-inset-right))}
+.full .camera{position:absolute;top:0;left:0;width:100%;height:100%;margin:0;border-radius:0}
+.full .header,.full .stats{position:relative;z-index:1;color:white;text-shadow:0 1px 3px #000,0 0 4px #000;background:transparent;padding:0;pointer-events:none}
+.full .header{height:32px;font-size:12px;font-weight:bold}
+.full .exit{pointer-events:auto;padding:10px 0 10px 12px}
+.full .stats{font-size:10px;gap:4px;flex-wrap:nowrap;white-space:nowrap;text-align:center}
+.full .stats > view{background:rgba(0,0,0,.56);border-radius:6px;padding:3px 6px;line-height:1.2}
+.full .stats text{font-size:12px;margin-top:1px}
+.full .stop,.full .error{position:absolute;z-index:1;bottom:calc(12px + env(safe-area-inset-bottom))}
+.full .stop{right:calc(12px + env(safe-area-inset-right));width:84px!important;padding:7px;font-size:12px;margin:0}
+.full .error{left:12px;right:110px;background:#08141ce6;padding:6px;margin:0}
+
+/* 横屏统一占用顶部第一行，不依赖屏幕宽度或负边距。 */
+@media (orientation:landscape){
+  /* 背景延伸至屏幕两端，只有文字避开刘海与微信菜单。 */
+  .full::before{content:"";position:absolute;top:0;left:0;right:0;height:36px;background:rgba(0,0,0,.62);z-index:1;pointer-events:none}
+  .full{padding-top:0!important;padding-right:var(--menu-inset,106px);display:grid;grid-template-columns:112px minmax(0,1fr) 84px;grid-template-rows:36px;align-content:start}
+  .full .header{grid-column:1 / 4;grid-row:1;height:36px;white-space:nowrap}
+  .full .stats > view{background:transparent;padding:2px}
+  .full .stats{height:36px;grid-column:2;grid-row:1;justify-content:space-evenly;align-self:start;margin:0}
+}
+@media (orientation:landscape) and (max-width:599px){
+  .full{grid-template-columns:96px minmax(0,1fr) 64px}
+  .full .header{font-size:10px}
+  .full .stats{font-size:9px;gap:2px}
+  .full .stats > view{padding:3px}
+  .full .stats text{font-size:11px}
+}
+/* 虚拟手柄只在已选择触控的全屏预览上显示。 */
+.pad{position:absolute;z-index:2;left:0;right:0;bottom:calc(8px + env(safe-area-inset-bottom));color:white;font-size:11px;text-align:center;user-select:none}
+.padInfo{display:inline-block;background:rgba(28,28,30,.76);border-radius:20px;padding:5px 12px;margin-bottom:4px}
+.stick,.knob{position:absolute;border-radius:50%;border:1px solid #ffffff85;display:flex;align-items:center;justify-content:center}
+.stick{width:116px;height:116px;bottom:4px;background:rgba(28,28,30,.38);touch-action:none}
+.move{left:calc(16px + env(safe-area-inset-left))}
+.turn{right:calc(16px + env(safe-area-inset-right))}
+.knob{width:42px;height:42px;background:rgba(255,255,255,.69);box-shadow:0 2px 7px #0003;pointer-events:none}
+.keys{position:absolute;z-index:4;top:80px;right:12px;background:rgba(28,28,30,.92);color:white;text-align:center;font-size:12px;border-radius:16px;padding:8px;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;width:220px;margin:auto}
+.padKey,.halt{background:#ffffff24;border-radius:9px;line-height:29px}
+.halt{grid-column:span 2;background:#e33832}
+.pressed{background:#007aff}
+/* 滑动层在相机上方，摇杆、菜单和顶部操作独立接收触摸。 */
+.swipeArea{position:absolute;left:0;right:0;bottom:0;top:74px;z-index:1;touch-action:none}
+.full.virtual .header{z-index:3}
+.actions{display:flex;align-items:center}
+.menuToggle{pointer-events:auto;padding:10px 5px}
+.pad{pointer-events:none}
+.stick{pointer-events:auto}
+.keys{user-select:none}
+@media (orientation:landscape){
+  .full.virtual{grid-template-columns:112px minmax(0,1fr) 138px}
+  .swipeArea{top:36px}
+  .keys{top:40px;right:var(--menu-inset,106px)}
+}
+@media (orientation:landscape) and (max-width:660px){
+  .full.virtual{grid-template-columns:94px minmax(0,1fr) 110px}
+  .virtual .exit{padding-left:3px}
+  .virtual .stats > view{padding:1px}
+  .virtual .stats{gap:1px;font-size:9px}
+  .keys{right:calc(12px + env(safe-area-inset-right))}
+  .padKey,.halt{line-height:25px}
+}
+
+.stickLabel{position:absolute;top:8px;font-weight:600;text-shadow:0 1px 3px #000;pointer-events:none}

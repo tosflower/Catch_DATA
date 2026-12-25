@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>星途 · 小车控制</title>
+<style>
+*{box-sizing:border-box}
+:root{--blue:#2f6bea;--line:#e4e0d8;--gray:#63666e;--orange:#ee7a1b}
+body{margin:0 auto;background:#f4f2ee;color:#16171b;max-width:500px;padding:18px 16px 125px;font:14px system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.row,header,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:10px}
+small{color:var(--gray);font-size:12px}header small{font-weight:700;letter-spacing:2px}
+h1{font-size:26px;margin:3px 0 0}h2{font-size:16px;margin:0}
+#link{background:#faF0da;color:#925400;padding:7px 12px;border-radius:20px;font-weight:600}
+#link.ok{background:#e2f4ec;color:#07774f}
+section{background:white;border:1px solid var(--line);border-radius:22px;padding:16px;margin:12px 0}
+#dial{max-width:52%;width:178px;display:block}
+#angle{font-size:40px;letter-spacing:-2px;font-weight:750;color:var(--blue)}
+#targetLabel{color:#b0560a;font-weight:600;margin-top:12px}
+#compass{justify-content:space-evenly;margin-top:6px}
+nav{padding:4px;background:#e7e4dd;border-radius:16px}
+button,input{font:inherit;border:none;min-height:44px;border-radius:12px;color:inherit}
+button{background:#e8effd;color:var(--blue);padding:0 12px;font-weight:650;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+button:disabled{opacity:.5}button:active:not(:disabled){filter:brightness(.87)}
+nav button{flex:1;background:none;color:#53565e}
+nav button.on{background:white;color:var(--blue);box-shadow:0 1px 4px #0001}
+label{display:block;flex:1;color:var(--gray);font-size:13px;min-width:0}
+input{width:100%;min-width:0;background:#f4f2ee;color:#16171b;padding:0 12px;margin-top:6px;font-size:17px;font-weight:600;accent-color:var(--blue)}
+input[type=range]{margin:0;padding:0;min-height:32px}
+#start{background:var(--blue);width:100%;color:white;font-size:16px;height:50px;margin:12px 0 8px}
+#use{min-height:34px;font-size:13px}
+.cal{margin-top:10px;gap:6px}
+.cal button{flex:1;min-height:36px;font-size:13px;padding:0 8px}
+#calSave{background:var(--blue);color:white}
+#calReset{background:#f4f2ee;color:var(--gray)}
+#manual{text-align:center}
+#pad{margin:14px auto;position:relative;width:176px;height:176px;border-radius:50%;background:linear-gradient(#d3dae8,#d3dae8) center/1px 100% no-repeat,linear-gradient(#d3dae8,#d3dae8) center/100% 1px no-repeat,#f2f6fe;border:1px solid #ccd9fa;box-shadow:inset 0 0 0 12px #e8effd}
+#pad,.turn{touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+#knob{position:absolute;inset:calc(50% - 29px);background:var(--blue);border-radius:50%;box-shadow:0 4px 14px #2f6bea44;border:5px solid white}
+.turn{flex:1;font-size:16px}
+#rpm{display:grid;grid-template-columns:repeat(4,1fr);margin:12px 0;text-align:center}
+#rpm b{display:block;font-size:19px}
+footer{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:500px;background:#fff;border-top:1px solid var(--line);padding:14px 18px calc(14px + env(safe-area-inset-bottom))}
+#stop{background:#c9423a;color:white;font-size:18px;width:42%;height:54px;flex-shrink:0}
+#state{display:block;margin-bottom:4px} [hidden]{display:none!important}
+@media(min-width:800px){
+  body{display:grid;max-width:940px;padding:34px;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+  header{grid-column:1/-1;margin-bottom:6px}
+  section{margin:0;padding:22px}
+  section:first-of-type{grid-column:1;grid-row:2/4}
+  section:nth-of-type(2){grid-column:2;grid-row:3/5}
+  section:last-of-type{grid-column:1;grid-row:4}
+  nav{grid-column:2;grid-row:2}
+  footer{grid-column:1/-1;position:sticky;bottom:10px;transform:none;max-width:none;left:auto;border:1px solid var(--line);border-radius:22px;padding:14px 22px}
+  #dial{width:205px}
+  #stop{max-width:260px}
+  #compass{margin:16px 0}
+}
+</style>
+<header><div><small id="brand">星途 &nbsp; / &nbsp; 小车控制台</small><h1>小车控制</h1></div><span id="link">连接中</span></header>
+<section>
+<div class="row"><h2>车载指南针</h2><small>AK09911C · 北向 0°</small></div>
+<div class="row" id="compass">
+<svg id="dial" viewBox="-100 -100 200 200" aria-label="蓝色车头方向，橙色目标航向">
+<circle r="96" fill="#f7f9fe" stroke="#dce5f6"/>
+<g id="ticks"></g>
+<g text-anchor="middle" font-size="13" font-weight="650" fill="#53565e"><text y="-66" fill="#2f6bea">北</text><text y="75">南</text><text x="-70" y="5">西</text><text x="70" y="5">东</text></g>
+<path id="goal" fill="#ee7a1b" d="M-7 -97H7L0 -83Z"/>
+<g id="needle" visibility="hidden"><path d="M0 -57L13 8 0 0 -13 8Z" fill="#2f6bea"/><path d="M0 53L9 9 0 4 -9 9Z" fill="#bbccec"/><circle r="6" fill="white" stroke="#2f6bea" stroke-width="3"/></g>
+</svg>
+<div><div id="angle">—</div><b id="direction">暂无方向</b><div id="targetLabel"></div></div>
+</div>
+<small id="sensor"></small>
+<div class="row cal"><button id="calStart" disabled>开始校准</button><button id="calSave" disabled>保存校准</button><button id="calCancel" disabled>取消</button><button id="calReset" disabled>重置</button></div>
+<div class="row cal"><button id="calExport" disabled>导出 JSON</button><button id="calImport" disabled>导入 JSON</button><input id="calFile" type="file" accept=".json,application/json" hidden></div>
+<small id="calMsg"></small>
+</section>
+<nav><button class="on" id="autoTab">定向行走</button><button id="manualTab">手动遥控</button></nav>
+<section>
+<div class="row"><b>行走速度</b><b id="speedLabel">0.08 m/s</b></div>
+<input aria-label="行走速度" type="range" id="speed" min="4" max="18" value="8">
+<div id="auto">
+<div class="row" style="margin:6px 0 10px"><h2>航向与计时</h2><button id="use">使用当前航向</button></div>
+<div class="row"><label>目标航向 (°)<input id="target" type="number" inputmode="numeric" required min="0" max="359" value="0"></label>
+<label>总时长 (秒)<input id="seconds" type="number" inputmode="numeric" required min="1" max="60" value="5"></label></div>
+<button id="start" disabled>开始定向行走</button>
+<small>转向计入总时长。请保持页面在前台，车辆不会自动避障。</small>
+</div>
+<div id="manual" hidden>
+<small>拖动摇杆前后或横移，按住下方按钮转向</small>
+<div id="pad"><div id="knob"></div></div>
+<div class="row"><button class="turn" id="ccw">↶ 左转</button><button class="turn" id="cw">右转 ↷</button></div>
+</div>
+</section>
+<section><div class="row"><h2>四轮转速</h2><small>RPM</small></div><div id="rpm"></div><small id="fix"></small></section>
+<footer><div><b id="state">等待连接</b><small id="detail">EMO MAX 3</small></div><button id="stop">■ 停车</button></footer>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+for(let n=0;n<72;n++){
+  $('ticks').insertAdjacentHTML('beforeend','<path stroke="#8997ae" transform="rotate('+n*5+')" d="M0 -91v'+(n%3?4:9)+'"/>');
+}
+let ws, state, last=0, pointer=null, axes, generation, automatic=true, held=null, calAt=0;
+const speed=()=>+$('speed').value/100;
+function send(op,extra={}){
+  if(ws?.readyState!==1 || !state) return;
+  ws.send(JSON.stringify({op,stamp:state.stamp,generation:state.generation,speed:speed(),...extra}));
+}
+function reset(){
+  pointer=null; held=null; axes=null;
+  $('knob').style.transform='';
+}
+function stop(){
+  reset();send('stop');
+}
+function target(){
+  const valid=$('target').validity.valid;
+  $('goal').setAttribute('visibility',valid && automatic?'visible':'hidden');
+  $('goal').setAttribute('transform','rotate('+(+$('target').value)+')');
+  $('targetLabel').textContent=automatic && valid?'目标 '+$('target').value+'°':'';
+}
+function render(){
+  const s=state, a=s.heading, busy=s.mode!=='idle', cal=s.compass==='calibrating';
+  if(cal && !calAt)calAt=performance.now();
+  if(!cal)calAt=0;
+  const calSec=calAt?Math.floor((performance.now()-calAt)/1000):0;
+  const labels={missing:'未检测到指南针，请检查 J1 供电及 SDA / SCL 接线',starting:'指南针初始化中',error:'指南针读取失败',stale:'指南针数据超时',interference:'磁场干扰，请远离电机和磁铁',overflow:'磁场超量程',calibrating:'正在校准：请多轴缓慢旋转 ≥20 秒后点保存（已 '+calSec+' s）',uncalibrated:'指南针尚未校准',ok:'指南针已校准'};
+  $('sensor').textContent=labels[s.compass]||'';
+  const canCal=s.online && !busy && s.compass && s.compass!=='missing';
+  $('calStart').disabled=!canCal || cal;
+  $('calSave').disabled=!canCal || !cal || calSec<20;
+  $('calCancel').disabled=!canCal || !cal;
+  $('calReset').disabled=!canCal || cal;
+  $('calExport').disabled=!s.online || !s.usb || busy;
+  $('calImport').disabled=!s.online || !s.usb || busy || cal;
+  $('link').className=s.online?'ok':'';
+  $('brand').textContent=s.usb?'星途  /  USB 直连':s.demo?'星途  /  模拟器':'星途  /  ROS 2';
+  $('link').textContent=s.demo?'模拟模式':s.online?'● 实车在线':s.usb?'等待 USB':'等待心跳';
+  $('angle').textContent=a===null?'—':Math.round(a)%360+'°';
+  $('direction').textContent=a===null?'暂无方向':['北','东北','东','东南','南','西南','西','西北'][Math.round(a/45)%8];
+  $('needle').setAttribute('visibility',a===null?'hidden':'visible');
+  $('needle').setAttribute('transform','rotate('+(a||0)+')');
+  $('state').textContent=s.online?s.reason:'车辆离线';
+  $('detail').textContent=s.mode==='auto'?'剩余 '+s.left.toFixed(1)+' 秒':s.mode==='manual'?'松手停车':'EMO MAX 3';
+  for(const key of ['seconds','target','speed']) $(key).disabled=busy;
+  $('start').disabled=busy||!s.online||a===null;
+  $('start').textContent=s.mode==='auto'?'行走中 · '+s.left.toFixed(1)+' s':'开始定向行走';
+  $('use').disabled=busy||a===null;
+  $('rpm').innerHTML=[0,1,2,3].map(i=>'<div><small>M'+(i+1)+'</small><b>'+(s.wheels?Math.round(s.wheels[i]):'—')+'</b></div>').join('');
+  $('fix').textContent='GNSS  ·  '+(s.fix?s.fix.map(v=>v.toFixed(6)).join(', '):'暂无定位');
+}
+function connect(){
+  ws=new WebSocket('ws://'+location.host+'/ws');
+  ws.onopen=()=>{last=performance.now();ws.send(location.hash.slice(1))};
+  ws.onmessage=e=>{
+    const d=JSON.parse(e.data);
+    if('cal_export' in d){
+      if(!d.cal_export){$('calMsg').textContent='导出失败：未收到设备校准参数';return}
+      const blob=new Blob([JSON.stringify(d.cal_export,null,2)],{type:'application/json'});
+      const url=URL.createObjectURL(blob);
+      const a=document.createElement('a');a.href=url;a.download='compass_calibration.json';a.click();
+      URL.revokeObjectURL(url);
+      $('calMsg').textContent='已导出 compass_calibration.json（valid='+d.cal_export.valid+'）';
+      return;
+    }
+    if('cal_import' in d){
+      $('calMsg').textContent=d.cal_import==='ok'?'已导入校准参数并写入设备 NVS':'导入失败：'+d.cal_import;
+      return;
+    }
+    state=d;last=performance.now();
+    if(pointer!==null && generation!==state.generation)reset();
+    render();
+  };
+  ws.onclose=e=>{
+    reset();state=null;
+    $('needle').setAttribute('visibility','hidden');
+    $('angle').textContent='—';$('direction').textContent='暂无方向';
+    $('sensor').textContent='';
+    for(const id of ['calStart','calSave','calCancel','calReset','calExport','calImport'])$(id).disabled=true;
+    calAt=0;
+    $('rpm').textContent='—';$('fix').textContent='GNSS · 暂无定位';
+    $('start').textContent='开始定向行走';
+    $('link').className='';$('link').textContent='连接断开';
+    $('state').textContent=e.code===4001?'请使用终端完整链接':e.code===4002?'已有手机连接':'正在重新连接';
+    $('detail').textContent='控制不可用';$('start').disabled=$('use').disabled=true;
+    if(e.code!==4001)setTimeout(connect,1500);
+  };
+}
+setInterval(()=>{
+  if(ws?.readyState!==1)return;
+  if(performance.now()-last>700){stop();ws.close();return}
+  if(document.hidden)return;
+  if(pointer!==null)send('manual',axes);else send('ping');
+},80);
+for(const [id,action] of [['calStart','start'],['calSave','save'],['calCancel','cancel'],['calReset','reset']]){
+  $(id).onclick=()=>{if(ws?.readyState===1)ws.send(JSON.stringify({op:'cal',action}))};
+}
+$('calExport').onclick=()=>{if(ws?.readyState===1){$('calMsg').textContent='正在读取设备参数…';ws.send(JSON.stringify({op:'cal_export'}))}};
+$('calImport').onclick=()=>$('calFile').click();
+$('calFile').onchange=async e=>{
+  const f=e.target.files?.[0];e.target.value='';
+  if(!f||ws?.readyState!==1)return;
+  try{
+    const data=JSON.parse(await f.text());
+    $('calMsg').textContent='正在写入设备 NVS…';
+    ws.send(JSON.stringify({op:'cal_import',data}));
+  }catch{$('calMsg').textContent='JSON 文件解析失败'}
+};
+$('target').oninput=target;
+$('speed').oninput=()=>$('speedLabel').textContent=speed().toFixed(2)+' m/s';
+$('use').onclick=()=>{if(state?.heading!=null){$('target').value=Math.round(state.heading)%360;target()}};
+$('start').onclick=()=>{
+  if(!state?.online||state.heading===null||state.mode!=='idle')return;
+  if(!$('target').reportValidity()||!$('seconds').reportValidity())return;
+  send('auto',{target:+$('target').value,seconds:+$('seconds').value});
+};
+$('stop').onpointerdown=stop;
+$('stop').onclick=e=>{if(!e.detail)stop()};
+for(const name of ['auto','manual']){
+  $(name+'Tab').onclick=()=>{
+    stop();automatic=name==='auto';
+    $('auto').hidden=!automatic;$('manual').hidden=automatic;
+    $('manualTab').classList.toggle('on',!automatic);$('autoTab').classList.toggle('on',automatic);
+    target();
+  };
+}
+function move(e){
+  if(pointer!==e.pointerId)return;
+  let x=0,y=0,z=0;
+  if(held==='pad'){
+    const b=$('pad').getBoundingClientRect();
+    x=(b.top+b.height/2-e.clientY)/60;y=(b.left+b.width/2-e.clientX)/60;
+    const r=Math.hypot(x,y);
+    if(r<.12)x=y=0;
+    if(r>1){x/=r;y/=r}
+    $('knob').style.transform='translate('+(-60*y)+'px,'+(-60*x)+'px)';
+  }else z=held==='ccw'?1:-1;
+  axes={x,y,z};
+}
+for(const id of ['pad','ccw','cw']){
+  const el=$(id);
+  el.oncontextmenu=e=>e.preventDefault();
+  el.onpointerdown=e=>{
+    if(pointer!==null||!state?.online||state.mode!=='idle'||e.button!==0)return;
+    e.preventDefault();el.setPointerCapture(e.pointerId);
+    pointer=e.pointerId;generation=state.generation;held=id;move(e);send('manual',axes);
+  };
+  el.onpointermove=move;
+  el.onpointerup=el.onpointercancel=el.onlostpointercapture=e=>{if(pointer===e.pointerId)stop()};
+}
+window.addEventListener('blur',stop);
+window.addEventListener('pagehide',stop);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+target();connect();
+</script>
+</html>
