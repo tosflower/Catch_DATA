@@ -1,0 +1,97 @@
+<view class="panel {{full?'full':'settings'}} {{touchMode?'virtual':''}}" style="--menu-inset:{{menuInset}}px;padding-top:{{full ? top-6 : top}}px">
+  <view wx:if="{{!connected}}">
+    <view class="title">设备连接</view>
+    <view class="group identity">
+      <view class="icon rover"></view>
+      <view><view class="name">TAMI智能车数据采集</view><view class="sub">四轮车 · USB 双目相机</view></view>
+    </view>
+
+    <view class="section">附近的设备</view>
+    <view class="group">
+      <button class="cell" bindtap="search" disabled="{{busy}}">
+        <view class="icon wifi"></view><text class="blue">搜索同一 Wi-Fi 下的设备</text>
+      </button>
+      <button class="cell" wx:for="{{devices}}" wx:key="ip" data-ip="{{item.ip}}" bindtap="choose">
+        <view class="device"><view>{{item.name}}</view><view class="sub">{{item.ip}}</view></view>
+        <text class="check" wx:if="{{ip===item.ip}}">✓</text>
+      </button>
+    </view>
+    <view class="hint">{{hint}}</view>
+
+    <view class="section">设备登录</view>
+    <view class="group">
+      <view class="cell">
+        <view class="icon globe"></view><text>IP 地址</text>
+        <input disabled="{{busy}}" placeholder="192.168.1.20" value="{{ip}}" data-name="ip" bindinput="edit"/>
+      </view>
+      <view class="cell">
+        <view class="icon lock"></view><text>设备密码</text>
+        <input disabled="{{busy}}" placeholder="请输入独立密码" password maxlength="128" value="{{key}}" data-name="key" bindinput="edit"/>
+      </view>
+    </view>
+    <view class="hint">请在可信局域网内使用。请勿输入 Ubuntu 密码。</view>
+    <button class="primary" loading="{{busy}}" disabled="{{busy}}" bindtap="connect">连接并记住设备</button>
+    <view class="hint center">在此设备上保持登录，仅限个人手机使用</view>
+  </view>
+  <block wx:else>
+    <view class="title" wx:if="{{!full}}">数据采集</view>
+    <view class="row header">
+      <text class="{{recording?'red':'tag'}}">● {{label}} · {{fps}} FPS{{!full && boardFps ? " / 板端 " + boardFps : ""}} {{full ? '' : (fps ? (fast ? 'WS' : 'HTTP') : '')}}</text>
+      <text wx:if="{{!full}}" class="logout" bindtap="logout">退出登录</text>
+      <view wx:else class="actions">
+        <text wx:if="{{touchMode}}" class="tag menuToggle" catchtap="toggleMenu">控制 {{menuOpen?'▴':'▾'}}</text>
+        <text class="exit" bindtap="toggle">退出全屏 ×</text>
+      </view>
+    </view>
+    <view class="camera" bindtap="choosePad">
+      <canvas id="live" type="2d" class="{{canvas?'active':''}}"></canvas>
+      <image wx:if="{{pic0}}" data-slot="0" class="{{!canvas && front===0?'shown':''}}" src="{{pic0}}" mode="aspectFit" bindload="frameLoaded" binderror="frameFailed"/>
+      <image wx:if="{{pic1}}" data-slot="1" class="{{!canvas && front===1?'shown':''}}" src="{{pic1}}" mode="aspectFit" bindload="frameLoaded" binderror="frameFailed"/>
+      <text class="stale" wx:if="{{stale}}">预览未更新</text>
+      <text wx:elif="{{front===-1}}">{{full?'等待左目画面':'USB · 双目预览'}}</text>
+    </view>
+    <block wx:if="{{!full}}">
+      <view class="hint">{{cameraOnly?'纯相机模式 · 点击画面全屏':'点击画面选择手柄并进入全屏'}} · 已跳过 {{dropped}} 对</view>
+      <view class="section">实时数据</view>
+    </block>
+    <view class="stats">
+      <view wx:if="{{!cameraOnly}}"><view wx:if="{{!full}}" class="icon speed"></view>线速度 m/s<text>{{speed}}</text></view>
+      <view wx:if="{{!cameraOnly}}"><view wx:if="{{!full}}" class="icon rotate"></view>角速度 rad/s<text>{{yaw}}</text></view>
+      <view wx:if="{{!cameraOnly}}"><view wx:if="{{!full}}" class="icon dial"></view>舵机目标<text>{{servo}}°</text></view>
+      <view><view wx:if="{{!full}}" class="icon photos"></view>已存图对<text>{{saved}}</text></view>
+      <view wx:if="{{!full}}"><view wx:if="{{!full}}" class="icon wave"></view>实际 / 目标 Hz<text>{{actual}} / {{target}}</text></view>
+    </view>
+    <block wx:if="{{!full}}">
+
+      <view wx:if="{{phase==='idle'||phase==='error'||phase==='preview'}}" class="group cell rate">
+        <view class="icon clock"></view><text>采集频率</text>
+        <input type="digit" value="{{hz}}" data-name="hz" bindinput="edit"/><text class="unit">Hz</text>
+        <button wx:if="{{phase==='preview'}}" disabled="{{busy}}" class="apply" data-action="configure" bindtap="control">应用</button>
+      </view>
+      <button wx:if="{{phase==='idle'||phase==='error'}}" class="primary" disabled="{{busy}}" data-action="open" bindtap="control">开启预览</button>
+      <block wx:if="{{phase==='preview'}}">
+        <button class="primary" disabled="{{busy}}" data-action="start" bindtap="control">开始采集</button>
+        <button disabled="{{busy}}" class="secondary" data-action="close" bindtap="control">关闭预览</button>
+      </block>
+      <button wx:if="{{recording}}" class="stop" disabled="{{busy}}" data-action="stop" bindtap="control">停止采集</button>
+      <view class="hint">{{pad?'手柄 A 键可启停采集，改频后请点应用。':''}}退出登录不会停止采集。</view>
+    </block>
+    <block wx:if="{{full && touchMode}}">
+      <view class="swipeArea" wx:if="{{!menuOpen}}" catchtouchstart="servoSwipe" catchtouchmove="servoSwipe" catchtouchend="servoSwipe" catchtouchcancel="servoSwipe"></view>
+      <view class="swipeArea" wx:else catchtap="toggleMenu"></view>
+      <view class="pad">
+      <view class="padInfo">{{driveInfo}} {{diagnostic}}</view>
+      <view wx:for="{{sticks}}" wx:key="*this" class="stick {{item}}" data-side="{{item}}" catchtouchstart="stick" catchtouchmove="stick" catchtouchend="stick" catchtouchcancel="resetInput">
+        <text class="stickLabel">{{item==='move'?'移动':'旋转'}}</text>
+        <view class="knob" style="transform:translate({{item==='move'?moveX:turnX}}px,{{item==='move'?moveY:0}}px)"></view>
+      </view>
+      </view>
+      <view wx:if="{{menuOpen}}" class="keys">
+        <view wx:for="{{padKeys}}" wx:key="bit" class="padKey" hover-class="pressed" hover-start-time="0" data-bit="{{item.bit}}" catchtouchstart="padKey" catchtouchend="padKey" catchtouchcancel="resetInput">{{item.bit===1 && recording?'A 停录':item.name}}</view>
+        <view class="halt" catchtouchstart="closePad">停车并退出控制</view>
+      </view>
+    </block>
+    <button wx:if="{{full && recording && !touchMode}}" class="stop" disabled="{{busy}}" data-action="stop" bindtap="control">停止采集</button>
+  </block>
+  <view wx:if="{{error}}" class="error">{{error}}</view>
+</view>
